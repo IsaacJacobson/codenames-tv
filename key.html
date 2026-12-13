@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Codenames · Cluemaster Key</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #101820;
+      --ink: #f4f7fb;
+      --muted: #9aabbc;
+      --red: #c0392b;
+      --red-dark: #8b281e;
+      --blue: #2471a3;
+      --blue-dark: #1a5276;
+      --assassin: #0c0c0c;
+      --civilian: #a67c52;
+      --civilian-dark: #7d5c3b;
+      --frame: #c9b896;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100dvh;
+      padding: 0.85rem;
+      padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
+      font-family: "Source Sans 3", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(165deg, #1a2838 0%, var(--bg) 55%, #0a1016 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    body.team-red {
+      background: linear-gradient(165deg, #4a1a18 0%, #1a0c0c 55%, #0a1016 100%);
+    }
+
+    body.team-blue {
+      background: linear-gradient(165deg, #14324a 0%, #0c1824 55%, #0a1016 100%);
+    }
+
+    header { text-align: center; }
+
+    h1 {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 1.85rem;
+      letter-spacing: 0.08em;
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .sub {
+      margin-top: 0.25rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .team-badge {
+      margin: 0.65rem auto 0;
+      display: inline-block;
+      padding: 0.45rem 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 1.05rem;
+      border-radius: 4px;
+      color: #fff;
+    }
+
+    .team-badge.red { background: var(--red); }
+    .team-badge.blue { background: var(--blue); }
+
+    .starter {
+      margin-top: 0.45rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-size: 0.95rem;
+    }
+
+    .starter.red { color: #e74c3c; }
+    .starter.blue { color: #5dade2; }
+
+    .board-wrap {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      background: linear-gradient(145deg, #3a2f24, #241c14);
+      border: 3px solid var(--frame);
+      padding: 0.45rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 0.35rem;
+      width: 100%;
+      aspect-ratio: 1;
+      max-height: min(72dvh, 100%);
+      margin: auto;
+    }
+
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.2rem;
+      border-radius: 4px;
+      color: #fff;
+      font-weight: 700;
+      font-size: clamp(0.55rem, 2.6vw, 0.85rem);
+      line-height: 1.1;
+      word-break: break-word;
+      hyphens: auto;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .cell.red { background: linear-gradient(160deg, var(--red), var(--red-dark)); }
+    .cell.blue { background: linear-gradient(160deg, var(--blue), var(--blue-dark)); }
+    .cell.assassin {
+      background: radial-gradient(circle at 30% 25%, #333, var(--assassin));
+      border-color: #555;
+    }
+    .cell.civilian { background: linear-gradient(160deg, var(--civilian), var(--civilian-dark)); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1rem;
+      justify-content: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .swatch {
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .swatch.red { background: var(--red); }
+    .swatch.blue { background: var(--blue); }
+    .swatch.assassin { background: var(--assassin); }
+    .swatch.civilian { background: var(--civilian); }
+
+    .error {
+      margin: auto;
+      text-align: center;
+      color: #ffb4a8;
+      padding: 2rem 1rem;
+      max-width: 22rem;
+    }
+
+    .error a { color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Cluemaster Key</h1>
+    <p class="sub">Keep this screen away from guessers</p>
+    <div id="team-badge" class="team-badge" hidden></div>
+    <p id="starter" class="starter"></p>
+  </header>
+
+  <div id="app" class="board-wrap">
+    <div id="grid" class="grid" role="grid" aria-label="Answer key"></div>
+  </div>
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="swatch red"></i> Red</span>
+    <span><i class="swatch blue"></i> Blue</span>
+    <span><i class="swatch assassin"></i> Assassin</span>
+    <span><i class="swatch civilian"></i> Civilian</span>
+  </div>
+
+  <script type="module">
+    import { generateGame, normalizePack } from "./game.js";
+
+    const params = new URLSearchParams(location.search);
+    const seed = params.get("g");
+    const pack = normalizePack(params.get("pack"));
+    const team = params.get("team") === "blue" ? "blue" : params.get("team") === "red" ? "red" : null;
+
+    const starterEl = document.getElementById("starter");
+    const badgeEl = document.getElementById("team-badge");
+    const app = document.getElementById("app");
+
+    if (!seed) {
+      app.innerHTML = `<p class="error">No game loaded. Scan a team QR from the TV board.</p>`;
+      starterEl.textContent = "";
+    } else {
+      if (team) {
+        document.body.classList.add(`team-${team}`);
+        badgeEl.hidden = false;
+        badgeEl.className = `team-badge ${team}`;
+        badgeEl.textContent = `You are ${team.toUpperCase()}`;
+        document.title = `Codenames · ${team === "red" ? "Red" : "Blue"} Key`;
+      }
+
+      const game = generateGame(seed, pack);
+      starterEl.textContent = `${game.starter === "red" ? "Red" : "Blue"} starts`;
+      starterEl.className = `starter ${game.starter}`;
+
+      const grid = document.getElementById("grid");
+      game.words.forEach((word, i) => {
+        const cell = document.createElement("div");
+        cell.className = `cell ${game.key[i]}`;
+        cell.textContent = word;
+        cell.setAttribute("role", "gridcell");
+        cell.setAttribute("aria-label", `${word}, ${game.key[i]}`);
+        grid.appendChild(cell);
+      });
+    }
+  </script>
+</body>
+</html>

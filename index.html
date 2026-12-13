@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Codenames · TV Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Sans+3:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="./qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #14202e;
+      --panel: #1c2b3d;
+      --ink: #f2f6fb;
+      --muted: #9eb0c3;
+      --card: #e8dcc8;
+      --card-ink: #1a1520;
+      --red: #c0392b;
+      --red-dark: #8b281e;
+      --blue: #2471a3;
+      --blue-dark: #1a5276;
+      --assassin: #111;
+      --civilian: #a67c52;
+      --civilian-dark: #7d5c3b;
+      --frame: #c9b896;
+      --accent: #f0e6d2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem 1.25rem;
+      font-family: "Source Sans 3", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 90% 50% at 50% -10%, #2a4058 0%, transparent 50%),
+        linear-gradient(180deg, var(--bg) 0%, #0d141c 100%);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .starter {
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .starter.red { color: #e74c3c; }
+    .starter.blue { color: #5dade2; }
+
+    .timer-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.35rem;
+    }
+
+    .timer-display {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+      letter-spacing: 0.06em;
+      min-width: 5.5rem;
+      padding: 0.25rem 0.7rem;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--accent);
+      line-height: 1;
+      text-align: center;
+    }
+
+    .timer-display.running { border-color: #f0c14b; color: #ffe08a; }
+    .timer-display.urgent { border-color: #e74c3c; color: #ff8f84; animation: pulse 0.8s ease-in-out infinite; }
+
+    .timer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.3rem;
+    }
+
+    .timer-btn {
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0.4rem 0.55rem;
+      cursor: pointer;
+    }
+
+    .timer-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    @keyframes pulse {
+      50% { filter: brightness(1.25); }
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1rem;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .board-wrap {
+      background: linear-gradient(145deg, #3a2f24, #241c14);
+      border: 3px solid var(--frame);
+      padding: clamp(0.5rem, 1.5vw, 0.9rem);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      min-height: 0;
+      display: flex;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: clamp(0.35rem, 1vw, 0.65rem);
+      width: 100%;
+      height: 100%;
+      min-height: min(68vh, 820px);
+    }
+
+    .cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.4rem;
+      border-radius: 6px;
+      background: linear-gradient(160deg, #f3e9d7, var(--card));
+      color: var(--card-ink);
+      border: 2px solid rgba(0, 0, 0, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      font-weight: 700;
+      font-size: clamp(0.7rem, 1.7vw, 1.35rem);
+      line-height: 1.15;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      overflow: hidden;
+      word-break: break-word;
+      hyphens: auto;
+    }
+
+    .cell:hover:not(.revealed) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .cell:active:not(.revealed) { transform: translateY(1px); }
+
+    .cell.revealed {
+      cursor: default;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      animation: reveal-pop 0.28s ease-out;
+    }
+
+    .cell.revealed.red {
+      background: linear-gradient(160deg, var(--red), var(--red-dark));
+      border-color: rgba(0, 0, 0, 0.25);
+    }
+
+    .cell.revealed.blue {
+      background: linear-gradient(160deg, var(--blue), var(--blue-dark));
+      border-color: rgba(0, 0, 0, 0.25);
+    }
+
+    .cell.revealed.assassin {
+      background: radial-gradient(circle at 30% 25%, #333, var(--assassin));
+      border-color: #444;
+    }
+
+    .cell.revealed.civilian {
+      background: linear-gradient(160deg, var(--civilian), var(--civilian-dark));
+      border-color: rgba(0, 0, 0, 0.2);
+    }
+
+    @keyframes reveal-pop {
+      from { transform: scale(0.92); filter: brightness(1.4); }
+      to { transform: scale(1); filter: brightness(1); }
+    }
+
+    .side {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      width: min(30vw, 240px);
+    }
+
+    .qr-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .qr-panel {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0.55rem;
+      width: 100%;
+      text-align: center;
+    }
+
+    .qr-panel.red { border-color: rgba(192, 57, 43, 0.55); }
+    .qr-panel.blue { border-color: rgba(36, 113, 163, 0.55); }
+
+    .qr-target {
+      width: 100%;
+      background: #fff;
+      border-radius: 4px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-target img {
+      width: 140px;
+      height: 140px;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .qr-label {
+      margin-top: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.25;
+    }
+
+    .qr-label strong {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 0.1rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .qr-panel.red .qr-label strong { color: #e74c3c; }
+    .qr-panel.blue .qr-label strong { color: #5dade2; }
+
+    .key-link {
+      display: inline-block;
+      margin-top: 0.3rem;
+      font-size: 0.65rem;
+      color: #8ec5ff;
+      word-break: break-all;
+      text-decoration: underline;
+    }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .pack-toggle {
+      display: inline-flex;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    .pack-toggle button {
+      margin: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 0.55rem 0.85rem;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transform: none;
+    }
+
+    .pack-toggle button:hover {
+      background: rgba(255, 255, 255, 0.06);
+      transform: none;
+    }
+
+    .pack-toggle button.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    button.action {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--bg);
+      background: var(--accent);
+      border: none;
+      padding: 0.7rem 1.35rem;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    button.action:hover {
+      background: #fff;
+      transform: translateY(-1px);
+    }
+
+    button.action:active { transform: translateY(1px); }
+
+    .warn {
+      display: none;
+      max-width: 48rem;
+      margin: 0 auto;
+      padding: 0.75rem 1rem;
+      background: #5c3a14;
+      color: #ffe8c2;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .warn.show { display: block; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .side { width: 100%; }
+      .qr-stack { flex-direction: row; }
+      .qr-target img { width: 120px; height: 120px; }
+      .grid { min-height: 52vh; }
+    }
+  </style>
+</head>
+<body>
+  <div id="lan-warn" class="warn" role="status"></div>
+
+  <header>
+    <div class="header-left">
+      <div class="brand">Codenames</div>
+      <div id="starter" class="starter" aria-live="polite"></div>
+    </div>
+    <div class="timer-wrap">
+      <div id="timer-display" class="timer-display" aria-live="polite">1:00</div>
+      <div class="timer-actions">
+        <button type="button" id="timer-toggle" class="timer-btn">Start</button>
+        <button type="button" id="timer-reset" class="timer-btn">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="board-wrap">
+      <div id="grid" class="grid" role="grid" aria-label="Codenames word board"></div>
+    </div>
+
+    <aside class="side">
+      <div class="qr-stack">
+        <div class="qr-panel red">
+          <div id="qr-red" class="qr-target" aria-hidden="true"></div>
+          <p class="qr-label">
+            <strong>Red cluemaster</strong>
+            Scan for red key
+          </p>
+          <a id="key-link-red" class="key-link" href="#" target="_blank" rel="noopener">Open red key</a>
+        </div>
+        <div class="qr-panel blue">
+          <div id="qr-blue" class="qr-target" aria-hidden="true"></div>
+          <p class="qr-label">
+            <strong>Blue cluemaster</strong>
+            Scan for blue key
+          </p>
+          <a id="key-link-blue" class="key-link" href="#" target="_blank" rel="noopener">Open blue key</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <div class="footer-left">
+      <div class="pack-toggle" role="group" aria-label="Word pack">
+        <button type="button" id="pack-original" data-pack="original">Original</button>
+        <button type="button" id="pack-deep" data-pack="deep">Deep Cover</button>
+      </div>
+      <p class="hint">Tap words to reveal · keep keys away from guessers</p>
+    </div>
+    <button type="button" id="new-game" class="action">New game</button>
+  </footer>
+
+  <script type="module">
+    import {
+      generateGame,
+      newSeed,
+      loadRevealed,
+      saveRevealed,
+      normalizePack,
+      PACKS,
+    } from "./game.js";
+
+    const params = new URLSearchParams(location.search);
+    let seed = params.get("g") || newSeed();
+    let pack = normalizePack(params.get("pack") || PACKS.deep);
+
+    function syncUrl() {
+      history.replaceState(
+        null,
+        "",
+        `?g=${encodeURIComponent(seed)}&pack=${encodeURIComponent(pack)}`
+      );
+    }
+    syncUrl();
+
+    let game = generateGame(seed, pack);
+    let revealed = loadRevealed(seed, pack);
+
+    const gridEl = document.getElementById("grid");
+    const starterEl = document.getElementById("starter");
+    const warnEl = document.getElementById("lan-warn");
+    const timerDisplay = document.getElementById("timer-display");
+    const timerToggle = document.getElementById("timer-toggle");
+    const timerReset = document.getElementById("timer-reset");
+    let lanOrigin = null;
+    let publicOrigin = null;
+
+    const TIMER_DEFAULT = 60;
+    let timerSeconds = TIMER_DEFAULT;
+    let timerInterval = null;
+
+    function formatTime(total) {
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function paintTimer() {
+      timerDisplay.textContent = formatTime(timerSeconds);
+      timerDisplay.classList.toggle("running", Boolean(timerInterval) && timerSeconds > 10);
+      timerDisplay.classList.toggle("urgent", Boolean(timerInterval) && timerSeconds <= 10);
+      timerToggle.textContent = timerInterval ? "Pause" : "Start";
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function tickTimer() {
+      if (timerSeconds <= 0) {
+        stopTimer();
+        timerSeconds = 0;
+        paintTimer();
+        return;
+      }
+      timerSeconds -= 1;
+      paintTimer();
+    }
+
+    timerToggle.addEventListener("click", () => {
+      if (timerInterval) {
+        stopTimer();
+      } else {
+        if (timerSeconds <= 0) timerSeconds = TIMER_DEFAULT;
+        timerInterval = setInterval(tickTimer, 1000);
+      }
+      paintTimer();
+    });
+
+    timerReset.addEventListener("click", () => {
+      stopTimer();
+      timerSeconds = TIMER_DEFAULT;
+      paintTimer();
+    });
+
+    paintTimer();
+
+    async function loadConfig() {
+      try {
+        const res = await fetch("./config.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        lanOrigin = data.lanOrigin || null;
+        publicOrigin = data.publicOrigin || null;
+      } catch {
+        /* ignore */
+      }
+    }
+
+    function keyUrl(team) {
+      const base = (publicOrigin || lanOrigin || location.origin).replace(/\/$/, "");
+      return `${base}/key.html?g=${encodeURIComponent(seed)}&pack=${encodeURIComponent(pack)}&team=${team}`;
+    }
+
+    function drawQr(targetId, linkId, team) {
+      const url = keyUrl(team);
+      const link = document.getElementById(linkId);
+      link.href = url;
+      link.textContent = url;
+
+      const target = document.getElementById(targetId);
+      target.replaceChildren();
+
+      const QR = window.QRCode;
+      if (!QR || typeof QR.toDataURL !== "function") {
+        target.textContent = "QR failed to load";
+        return;
+      }
+
+      QR.toDataURL(
+        url,
+        {
+          width: 240,
+          margin: 2,
+          errorCorrectionLevel: "M",
+          color: { dark: "#000000", light: "#ffffff" },
+        },
+        (err, dataUrl) => {
+          if (err || !dataUrl) {
+            console.error(err);
+            target.textContent = "QR error";
+            return;
+          }
+          const img = document.createElement("img");
+          img.src = dataUrl;
+          img.width = 140;
+          img.height = 140;
+          img.alt = `${team} cluemaster key QR`;
+          target.appendChild(img);
+        }
+      );
+    }
+
+    function renderQr() {
+      drawQr("qr-red", "key-link-red", "red");
+      drawQr("qr-blue", "key-link-blue", "blue");
+    }
+
+    async function refreshQrStatus() {
+      await loadConfig();
+      if (!publicOrigin) {
+        warnEl.classList.add("show");
+        warnEl.textContent = lanOrigin
+          ? `Waiting for public phone tunnel… or using LAN (${lanOrigin}). If phones fail, run ~/codenames-key/serve.sh`
+          : "Start with ./serve.sh so phones get a reachable key link.";
+      } else {
+        warnEl.classList.remove("show");
+      }
+      renderQr();
+    }
+
+    function renderPackToggle() {
+      document.getElementById("pack-original").classList.toggle("active", pack === PACKS.original);
+      document.getElementById("pack-deep").classList.toggle("active", pack === PACKS.deep);
+    }
+
+    function renderBoard() {
+      starterEl.textContent = `${game.starter === "red" ? "Red" : "Blue"} starts · 9 agents`;
+      starterEl.className = `starter ${game.starter}`;
+      renderPackToggle();
+
+      gridEl.replaceChildren();
+      game.words.forEach((word, i) => {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "cell";
+        cell.textContent = word;
+        cell.dataset.index = String(i);
+        cell.setAttribute("role", "gridcell");
+
+        if (revealed.has(i)) {
+          cell.classList.add("revealed", game.key[i]);
+        }
+
+        cell.addEventListener("click", () => reveal(i, cell));
+        gridEl.appendChild(cell);
+      });
+    }
+
+    function reveal(index, cell) {
+      if (revealed.has(index)) return;
+      revealed.add(index);
+      saveRevealed(seed, pack, revealed);
+      cell.classList.add("revealed", game.key[index]);
+    }
+
+    function startNewGame() {
+      seed = newSeed();
+      game = generateGame(seed, pack);
+      revealed = new Set();
+      syncUrl();
+      renderBoard();
+      renderQr();
+    }
+
+    function setPack(nextPack) {
+      const normalized = normalizePack(nextPack);
+      if (normalized === pack) return;
+      pack = normalized;
+      // New board for the selected pack (same UI state reset).
+      seed = newSeed();
+      game = generateGame(seed, pack);
+      revealed = new Set();
+      syncUrl();
+      renderBoard();
+      renderQr();
+    }
+
+    document.getElementById("new-game").addEventListener("click", startNewGame);
+    document.getElementById("pack-original").addEventListener("click", () => setPack(PACKS.original));
+    document.getElementById("pack-deep").addEventListener("click", () => setPack(PACKS.deep));
+
+    renderBoard();
+
+    async function bootQr() {
+      await refreshQrStatus();
+      // Tunnel URL can appear a few seconds after serve.sh starts.
+      for (let i = 0; i < 30 && !publicOrigin; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        await loadConfig();
+        if (publicOrigin) {
+          warnEl.classList.remove("show");
+          renderQr();
+          break;
+        }
+      }
+    }
+    bootQr();
+  </script>
+</body>
+</html>
