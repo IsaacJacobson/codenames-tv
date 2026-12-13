@@ -43,13 +43,15 @@ Open the printed LAN address on the TV, for example `http://192.168.1.20:8765/`.
 
 ## Files
 
+`./serve.sh` is the only command you need. It serves `src/` as the website root, so the TV address stays `http://<this-computer>:<port>/`.
+
 | File | Role |
 | --- | --- |
-| `index.html` | TV board |
-| `key.html` | Phone answer key |
-| `game.js` | Shared board generation |
-| `words-original.js` | Original word list |
-| `words-deep.js` | Deep Cover word list |
-| `qrcode.min.js` | QR drawing ([qrcode](https://github.com/soldair/node-qrcode), MIT) |
 | `serve.sh` | Local server and optional public tunnel |
-| `config.json` | Written at startup with this machine's URLs; not committed |
+| `src/index.html` | TV board |
+| `src/key.html` | Phone answer key |
+| `src/game.js` | Shared board generation |
+| `src/words/original.js` | Original word list |
+| `src/words/deep.js` | Deep Cover word list |
+| `src/vendor/qrcode.min.js` | QR drawing ([qrcode](https://github.com/soldair/node-qrcode), MIT) |
+| `src/config.json` | Written at startup with this machine's URLs; not committed |

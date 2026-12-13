@@ -5,7 +5,8 @@ set -euo pipefail
 
 PORT="${1:-8765}"
 DIR="$(cd "$(dirname "$0")" && pwd)"
-cd "$DIR"
+WEB="${DIR}/src"
+cd "$WEB"
 
 # Address other devices on this network should use.
 IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}')"
@@ -28,9 +29,9 @@ sleep 0.3
 write_config() {
   local public="${1:-}"
   if [[ -n "${public}" ]]; then
-    printf '%s\n' "{\"lanOrigin\":\"${LAN_URL}\",\"publicOrigin\":\"${public}\"}" > "${DIR}/config.json"
+    printf '%s\n' "{\"lanOrigin\":\"${LAN_URL}\",\"publicOrigin\":\"${public}\"}" > "${WEB}/config.json"
   else
-    printf '%s\n' "{\"lanOrigin\":\"${LAN_URL}\"}" > "${DIR}/config.json"
+    printf '%s\n' "{\"lanOrigin\":\"${LAN_URL}\"}" > "${WEB}/config.json"
   fi
 }
 

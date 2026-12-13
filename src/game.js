@@ -1,5 +1,5 @@
-import { WORD_BANK as ORIGINAL_WORDS } from "./words-original.js";
-import { WORD_BANK as DEEP_WORDS } from "./words-deep.js";
+import { WORD_BANK as ORIGINAL_WORDS } from "./words/original.js";
+import { WORD_BANK as DEEP_WORDS } from "./words/deep.js";
 
 export const TYPES = {
   red: "red",
